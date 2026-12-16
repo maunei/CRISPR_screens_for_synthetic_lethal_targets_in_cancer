@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this workflow, please cite it as below and the paper whose screens it reproduces."
+title: "CRISPR screens for synthetic lethal targets in cancer: a reproducible workflow"
+type: software
+version: "1.0.0"
+date-released: "2026-12-15"
+license: MIT
+repository-code: "https://github.com/maunei/CRISPR_screens_for_synthetic_lethal_targets_in_cancer"
+authors:
+  - family-names: Neira
+    given-names: Mauricio
+references:
+  - type: article
+    authors:
+      - family-names: Desjardins
+        given-names: J.
+      - family-names: Bowlan
+        given-names: J.
+    title: "CRISPR-enabled genetic screens identify synthetic lethal targets across frequently altered cancer drivers"
+    journal: "bioRxiv"
+    year: 2026
+    doi: "10.64898/2026.01.25.701589"
+  - type: data
+    title: "sgRNA read counts for the isogenic, chemogenomic and base-editing screens"
+    doi: "10.17632/k6wm46g4tw.1"
+  - type: data
+    title: "DepMap Public 24Q2"
+    year: 2024
+    notes: "Broad Institute, distributed through figshare"

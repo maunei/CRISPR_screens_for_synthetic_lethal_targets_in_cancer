@@ -1,0 +1,36 @@
+# Settings for the paper-790 reproduction workflow.
+# This is the only file you should need to edit to run on another HPC system.
+# Flat "key: value" pairs only - read by both settings.sh and steps/_paths.py with a
+# small parser, so no YAML library is needed anywhere.
+
+# --- scheduler -------------------------------------------------------------
+# Replace the two sample values below with your own, either here or (better, since this
+# file is part of the repository) in a file settings.local.yaml beside it, which holds the
+# same keys, is read first and is never committed. The workflow refuses to submit while
+# the sample values are still in place.
+# The account charged for the jobs (what you give to sbatch --account). It must be a
+# compute account: on Alliance Canada a storage allocation (rrg-*) is rejected.
+slurm_account: def-yourgroup_cpu
+# Where the scheduler sends job notices. Leave the value empty for no notices.
+notify_email: your.address@example.org
+
+# --- where large, rebuildable things live ----------------------------------
+# Environments, compiled tools and intermediates. May be purged by the site
+# (here: after 60 days without access) - envs/make_environments.sh rebuilds it.
+# $USER is expanded.
+scratch_root: /scratch/$USER/p790
+
+# --- analysis parameters ---------------------------------------------------
+# BAGEL2 seeds itself from the clock unless told otherwise, so an unseeded run is
+# not reproducible: the same seed gives identical Bayes factors, a different seed
+# moves a noisy screen by r = 0.91 and swaps a third of its top 50. Declared, never
+# left to the default. Change it only if you intend a different draw.
+bagel_seed: 42
+
+# Non-targeting controls in TKOv3, excluded from every hit list. In the
+# delta-BAGEL2 metric they reach rank 1 in some screens, because the Bayes factor
+# grows with the number of guides and these carry 22-96 against a typical 4.
+control_labels: LacZ,EGFP,luciferase
+
+# Depth of the hit lists used for cross-screen recurrence (step 06).
+top_n: 50

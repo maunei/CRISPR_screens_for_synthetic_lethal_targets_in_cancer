@@ -1,0 +1,8 @@
+# Copy to settings.local.yaml and put your own values in. That file is never committed
+# (.gitignore), so your account and address stay out of the repository. Any key written
+# here replaces the one in settings.yaml; keys you leave out keep the settings.yaml value.
+
+# The account charged for the jobs. It must be a compute account.
+slurm_account: def-yourgroup_cpu
+# Where the scheduler sends job notices. Leave empty for no notices.
+notify_email: your.address@example.org

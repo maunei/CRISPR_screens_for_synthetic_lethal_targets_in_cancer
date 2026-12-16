@@ -1,0 +1,5 @@
+# DepMap 24Q2, downloaded from figshare as https://ndownloader.figshare.com/files/<id>
+Model.csv                 46489732
+CRISPRGeneEffect.csv      46489063
+OmicsSomaticMutations.csv 46500367
+OmicsCNGene.csv           46489771
