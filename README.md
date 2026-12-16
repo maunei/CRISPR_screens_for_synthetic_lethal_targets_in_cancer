@@ -117,6 +117,24 @@ tables enter: `media-3.xlsx`, which defines the DepMap cell-line groups and is r
 analysis, and `media-1.xlsx`, `media-4.xlsx` and `media-5.xlsx`, which are their published
 results and are compared against.*
 
+Four separate lines of evidence run through that figure. They ask different questions, and
+it is worth holding them apart before the detail:
+
+| Line of evidence | The question it asks | How it is scored | What comes out |
+|---|---|---|---|
+| 15 isogenic knockout screens | which genes a cell cannot do without once one driver gene is altered, against an otherwise matched background | BAGEL2 and CCA, altered arm against control arm | a differential score for every gene, in every driver context |
+| the drug screen | which gene knockouts change how cells respond to a PKMYT1 inhibitor | DrugZ and CCA, paired | a sensitising or protecting score for every gene |
+| the base-editing screen | which single amino-acid changes in FBXW7 change the response to lunresertib | DESeq2 on guide counts, with the amplification primer accounted for | a fold change for every guide |
+| the DepMap comparison | whether those same dependencies are visible across unrelated cancer cell lines | Wilcoxon rank-sum test on Chronos scores, then Benjamini–Hochberg | a differential dependency for every gene and driver |
+
+The first three come from the authors' own experiments; the fourth brings in an outside
+dataset. The isogenic screens carry the most weight because the two arms differ by one
+engineered change against the same genetic background, so a difference between them has
+few other explanations. The DepMap comparison asks a harder question of messier material —
+cell lines that differ from one another in thousands of ways besides the driver — so
+agreement there is strong evidence and absence of agreement is weak evidence. Section 6.5
+returns to that asymmetry.
+
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ## 1. The problem the paper is trying to solve
@@ -306,6 +324,13 @@ step finds a single count file.
 The nine supplements have **no published checksums**, so they are checked for presence and
 structure only. The script says so rather than implying a guarantee it cannot give.
 
+**Where this reproduction begins.** The deposit holds counts of reads per guide, not the
+sequencing reads themselves. Everything upstream of those counts — splitting the reads by
+sample, aligning them, filtering them and counting them per guide — is therefore outside
+what can be checked here, and an error made there would be inherited by this workflow
+without showing up in any comparison below. What is reproduced is the path from the
+deposited counts to the published tables.
+
 
 ### Putting the counts in order  ·  steps 01, 02 → `results/prepared/`
 
@@ -451,8 +476,8 @@ screen: the paper models the PCR2 forward primer of each replicate as a covariat
 not say which replicate carried which primer. The grouping is therefore inferred from the
 data, where the replicates fall into three clean groups, and only with that covariate in
 the model do the DESeq2 values reproduce: r = 1.000000 with it, 0.84 without.
-A fourth
-part, the DepMap cell-line grouping of section 6.6, had to be rebuilt from stated criteria
+What that grouping implies for the drug comparison itself is section 6.7. A fourth part,
+the DepMap cell-line grouping of section 6.6, had to be rebuilt from stated criteria
 rather than copied.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -514,7 +539,7 @@ columns over one gene list.*
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-## 6. Six things worth knowing about these numbers
+## 6. Seven things worth knowing about these numbers
 
 ### 6.1 One parameter decides whether the screens reproduce
 
@@ -692,6 +717,56 @@ it changes the result: with their groups the KEAP1 comparison calls 24
 genes significant, with ours 2. Step 11 repeats the whole comparison under both groupings so the effect of the
 choice is visible rather than assumed; the per-cell-line differences are in
 `results/depmap_groups/`.
+
+### 6.7 What the primer covariate costs the drug comparison
+
+Section 4 reports that the base-editing fold changes reproduce only once the PCR2 forward
+primer is modelled, and that the grouping had to be inferred because the deposit does not
+record it. Both halves of that deserve spelling out.
+
+**What the primer has to do with it.** Guide counts are read out by amplifying the guide
+region in two rounds of the polymerase chain reaction (PCR). The forward primer of the
+second round differs between batches of samples, and a given primer amplifies some guides
+slightly better than others. That bias is a property of the primer, not of the biology, and
+every sample amplified with the same primer carries the same pattern of it. Modelling the
+primer as a covariate means telling the model to attribute that shared pattern to the
+primer, so that what is left to compare between the treated samples and the controls — cells
+given only dimethyl sulfoxide (DMSO), the solvent the drug is dissolved in — is not
+contaminated by it.
+Leave it out and the fold changes come out visibly wrong: r = 0.84 against the
+published table, rather than 1.000000.
+
+**How the grouping is recovered without being told.** Because the bias is shared, it
+cancels when two samples amplified with the same primer are divided by each other, and does
+not cancel when they were amplified with different ones. Measuring, for each pair of
+samples, how much their guide-by-guide log₂ ratios scatter therefore separates the batches:
+over the 3,941 guides counted in every sample, that scatter is at most
+0.122 within a group and at least 0.189 between groups. The gap
+between those two figures is what makes the grouping a reading of the data rather than a
+judgement call. Clustering on that distance gives three groups:
+
+| Primer group | Samples | Treatment arms present |
+|---|---|---|
+| `P1` | DMSO T0, DMSO T18A | DMSO only |
+| `P2` | DMSO T18B, DMSO T18C, lunresertib T18A | both arms |
+| `P3` | lunresertib T18B, lunresertib T18C | lunresertib only |
+
+*From `results/baseediting/D0_primer_groups.csv`, written by step 16.*
+
+`P1` and `P3` each contain one arm only, so neither can tell a primer effect apart
+from a treatment effect. Once primer is in the model, the drug comparison is therefore
+carried by `P2` alone — 1 treated sample against
+2 controls. Taking just those samples and dividing directly, without any
+model, reproduces the published fold changes at r = 0.99999629 over the
+182 guides, which is what one would expect if that contrast is what the
+published numbers rest on.
+
+This says nothing against the FBXW7–PKMYT1 result, which the paper supports with the
+isogenic screen, the drug screen and laboratory validation besides this one model. It
+bears on this analysis alone: the published guide-level effects are reproducible, but
+within the adjusted model they come from a single treated sample, so they carry no
+replication of the treated arm. A reader weighing how much this screen adds on its own
+needs that, and it is not visible in the published table.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

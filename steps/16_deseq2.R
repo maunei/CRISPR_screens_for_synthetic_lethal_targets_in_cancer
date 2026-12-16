@@ -18,8 +18,10 @@
 # A note on what this exposes in the screen itself: P_a occurs only in DMSO and P_c only in
 # lunresertib, so both are collinear with condition and the treatment effect is estimable
 # from P_b alone - one treated sample (lunresertib T18A) against two controls (DMSO T18B, C).
-# Direct log2(lun_T18A / mean(DMSO_T18B,C)) matches the published fold changes at
-# r = 0.99999629. The published effect sizes therefore carry no treated-arm replication.
+# Direct log2(lun_T18A / mean(DMSO_T18B,C)) is computed at the end of this step and written
+# to D2_direct_contrast_vs_media5.csv, with the grouping in D0_primer_groups.csv, so that the
+# report quotes files rather than numbers typed by hand. The published effect sizes therefore
+# carry no treated-arm replication.
 #
 # An earlier header justified the 7-sample object by media-5's baseMean implying a mean over
 # "6.92 samples". That argument was circular: the sum of m normalised samples over the mean of
@@ -50,6 +52,8 @@ within  <- max(D[outer(grp, grp, "==") & D > 0]); between <- min(D[outer(grp, gr
 cat(sprintf("primer grouping from %d complete guides: within <= %.4f, between >= %.4f\n",
             nrow(full), within, between))
 if (!(within < between)) stop("primer groups do not separate: within ", within, " >= between ", between)
+write.csv(data.frame(complete_guides = nrow(full), within_max = within, between_min = between),
+          file.path(dir, "D0_primer_separation.csv"), row.names = FALSE)
 
 arm <- ifelse(grepl("lunresertib", colnames(cnt)), "lunresertib_T18",
        ifelse(grepl("T0", colnames(cnt)), "DMSO_T0", "DMSO_T18"))
@@ -92,3 +96,24 @@ fit(k6, "~ primer + condition", "6s  ~ primer + condition")
 r <- cor(d$l2, d$`DESeq2 log2FoldChange`)
 cat(sprintf("\nlog2FoldChange agreement under the derived primer design: r = %.6f\n", r))
 if (r < 0.999) stop("primer design no longer reproduces media-5 (r = ", round(r, 6), ")")
+
+# --- what the primer covariate costs the drug contrast ----------------------------------
+# One group is DMSO-only and another lunresertib-only, so both are collinear with condition
+# and the treatment effect is estimable only inside the one group that holds both arms: a
+# single treated sample against two controls. Written out rather than left in a comment.
+write.csv(data.frame(sample = rownames(cd), condition = as.character(cd$condition),
+                     primer = as.character(cd$primer), row.names = NULL),
+          file.path(dir, "D0_primer_groups.csv"), row.names = FALSE)
+
+nrm <- sweep(cnt, 2, sf, "/")
+lun <- grep("lunresertib T18A", colnames(nrm), fixed = TRUE)
+ctl <- grep("DMSO T18B|DMSO T18C", colnames(nrm))
+if (length(lun) != 1 || length(ctl) != 2) stop("cannot identify the shared-primer samples")
+dir_l2 <- log2(nrm[, lun] / rowMeans(nrm[, ctl, drop = FALSE]))
+dd <- merge(data.frame(sgRNA = rownames(nrm), direct = dir_l2), m5, by = "sgRNA")
+dd <- dd[is.finite(dd$direct) & is.finite(dd$`DESeq2 log2FoldChange`), ]
+r_direct <- cor(dd$direct, dd$`DESeq2 log2FoldChange`)
+cat(sprintf("direct contrast, lunresertib T18A vs DMSO T18B and T18C: n = %d, r = %.8f\n",
+            nrow(dd), r_direct))
+write.csv(data.frame(n_guides = nrow(dd), r = r_direct),
+          file.path(dir, "D2_direct_contrast_vs_media5.csv"), row.names = FALSE)
