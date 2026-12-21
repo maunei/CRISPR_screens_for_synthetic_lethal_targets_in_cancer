@@ -7,7 +7,9 @@ frequently altered cancer drivers***
 ([bioRxiv 2026.01.25.701589v1](https://www.biorxiv.org/content/10.64898/2026.01.25.701589v1),
 [doi:10.64898/2026.01.25.701589](https://doi.org/10.64898/2026.01.25.701589)).
 
-____________________________
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 **Note:** An additional analysis of interest regarding the topic of ADC (Antibody Drug Conjugates)
 for the reproducibility of paper:  
 **Spatial transcriptomics uncovers pharmacokinetic and tumor-intrinsic determinants of resistance to trastuzumab deruxtecan in breast cancer, Park et al. (2026)**
@@ -15,10 +17,10 @@ for the reproducibility of paper:
 can be accessed here:
 
 https://github.com/maunei/Spatial_transcriptomics_ADC_treatment_Breast_cancer
-____________________________
 
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-The analysis in this repository starts from the authors' deposited sgRNA read counts
+The analysis here starts from the authors' deposited sgRNA read counts
 ([doi:10.17632/k6wm46g4tw.1](https://doi.org/10.17632/k6wm46g4tw.1)), downloads everything
 else it needs, verifies each file against a recorded checksum, runs every analysis, and
 finishes by comparing what it computed with what the authors published.
