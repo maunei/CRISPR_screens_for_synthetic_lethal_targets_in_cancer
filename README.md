@@ -20,7 +20,8 @@ https://github.com/maunei/Spatial_transcriptomics_ADC_treatment_Breast_cancer
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-The analysis here starts from the authors' deposited sgRNA read counts
+The analysis here starts from the authors' deposited single-guide RNA (sgRNA) read counts
+from their Clustered Regularly Interspaced Short Palindromic Repeats (CRISPR) screens
 ([doi:10.17632/k6wm46g4tw.1](https://doi.org/10.17632/k6wm46g4tw.1)), downloads everything
 else it needs, verifies each file against a recorded checksum, runs every analysis, and
 finishes by comparing what it computed with what the authors published.
@@ -30,8 +31,8 @@ comparisons, so that each number can be regenerated and checked.
 
 **The authors' results are never fed back into the computation.** Their published score
 tables are opened only to compare against, never to compute from: by the comparison
-scripts at the end, and by the three steps that report a comparison of their own (07, 10
-and 15, for the controls, the Chronos scores and the base-editing screen). Their
+scripts at the end, and by the four steps that report a comparison of their own (07, 10,
+15 and 16, for the controls, the Chronos scores and the base-editing screen). Their
 cell-line group definitions are a different matter — those are a design decision rather
 than a result, so step 09 does read them, and the figure and text mark that distinction
 wherever it matters.
@@ -58,12 +59,12 @@ numbers behind a statement, and the reasoning for a choice.
 
 | What was recomputed | Compared against | Outcome |
 |---|---|---|
-| CCA scores of the 15 isogenic screens | the authors' per-driver score tables (`media-1.xlsx`) | **15 of 15 identical**, largest difference 9 × 10⁻¹⁸ |
+| CRISPR Count Analysis (CCA) scores of the 15 isogenic screens | the authors' per-driver score tables (`media-1.xlsx`) | **15 of 15 identical**, largest difference 9 × 10⁻¹⁸ |
 | CCA scores of the drug screen | Supplementary Table 3 (`media-4.xlsx`) | identical, largest difference 1 × 10⁻¹⁶ |
-| DrugZ scores of the drug screen | Supplementary Table 3 (`media-4.xlsx`) | r = 0.999994, largest difference 0.02 |
-| Gene-level ΔBAGEL2 Bayes factors | the same score tables (`media-1.xlsx`) | agree as closely as the authors' undeclared random seed permits (6.2) |
-| Base-editing guide log₂ fold changes | Supplementary Table 4 (`media-5.xlsx`) | r = 1.000000, largest difference 0.0015 |
-| DepMap ΔChronos scores, on the authors' cell-line groups | the median Chronos column of `media-1.xlsx` | identical in all 14 drivers, r = 1.000000 |
+| DrugZ scores of the drug screen | Supplementary Table 3 (`media-4.xlsx`) | `normZ` r = 0.999994 (max difference 0.02); `sumZ` r = 0.999998 (max difference 0.05) |
+| Gene-level differential Bayesian Analysis of Gene Essentiality 2 (ΔBAGEL2) Bayes factors | the same score tables (`media-1.xlsx`) | agree as closely as the authors' undeclared random seed permits (6.2) |
+| Base-editing guide log₂ fold changes (DESeq2) | Supplementary Table 4 (`media-5.xlsx`) | r = 1.000000, largest difference 0.0015 |
+| Cancer Dependency Map (DepMap) ΔChronos scores, on the authors' cell-line groups | the median Chronos column of `media-1.xlsx` | identical in all 14 drivers, r = 1.000000 |
 | The partner genes the paper names | their rank in their own screen (section 5) | 7 of 7 present |
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -81,7 +82,7 @@ numbers behind a statement, and the reasoning for a choice.
    including the authors. What can be shown is that our disagreement with them is of the
    same size as the tool's disagreement with itself between two seeds. Section 6.2.
 
-3. **Which replicate carried which PCR2 primer in the base-editing screen.** The paper
+3. **Which replicate carried which second-round polymerase chain reaction (PCR2) primer in the base-editing screen.** The paper
    models the primer as a covariate but does not record the assignment, so it is inferred
    from the data; only with it do the published DESeq2 values reproduce. Section 4.
 
@@ -97,7 +98,7 @@ cd CRISPR_screens_for_synthetic_lethal_targets_in_cancer
 #    Put your own values in settings.local.yaml, which is never committed:
 cp settings.local.yaml.example settings.local.yaml && nano settings.local.yaml
 
-# 2. build the software environments (about an hour, once)
+# 2. build the software environments (about 25–60 minutes, once)
 bash envs/make_environments.sh
 
 # 3. run it. Each stage waits for the one before. Export RUN_ID yourself, once:
@@ -118,7 +119,7 @@ carries the identifier it was given at submission, so a half-finished or left-ov
 results cannot be mistaken for a fresh one. Give each new run a new identifier.
 
 Each stage's start and finish are recorded in the scheduler output under `logs/`. A first
-run has to download about 2 GB; a later run with the inputs already present skips that.
+run has to download about 2.2 GB; a later run with the inputs already present skips that.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -126,11 +127,14 @@ run has to download about 2 GB; a later run with the inputs already present skip
 
 ![The workflow of the reproduction](figures/fig_workflow.png)
 
-*The three deposits at the top are downloaded and checked against recorded checksums, then
-the job stages run down the figure. The dashed amber line marks where the authors' own
-tables enter: `media-3.xlsx`, which defines the DepMap cell-line groups and is read by the
-analysis, and `media-1.xlsx`, `media-4.xlsx` and `media-5.xlsx`, which are their published
-results and are compared against.*
+*The three deposits at the top are downloaded and checked against recorded checksums
+(Secure Hash Algorithm 256-bit [SHA-256] and Message-Digest 5 [MD5]), then prepared in
+Stage 2 (all 15 isogenic screens, the drug screen, and the base-editing screen) and run
+down the figure. The dashed amber line marks where the authors' own tables enter:
+`media-3.xlsx`, which defines the DepMap cell-line groups and is read by the analysis, and
+`media-1.xlsx`, `media-4.xlsx` and `media-5.xlsx`, which are their published results and
+are compared against (in `checks/` for isogenic and drug screens, and inside
+`steps/16_deseq2.R` for base editing).*
 
 Four separate lines of evidence run through that figure. They ask different questions, and
 it is worth holding them apart before the detail:
@@ -180,15 +184,18 @@ systematically.
 A CRISPR screen is a way of asking "which genes does this cell need?" — for every gene at
 once, in a single experiment.
 
-1. **Build a library.** For each of the 18,046 genes in the library, design several short guide RNAs
-   that direct the Cas9 enzyme to cut that gene and disable it. This paper uses the TKOv3
-   library: **71,090 guides covering 18,046 genes**, roughly four guides per
-   gene, plus guides that target nothing at all as controls.
+1. **Build a library.** For each target gene, design several short guide RNAs
+   that direct the Cas9 enzyme to cut that gene and disable it. This paper uses the Toronto
+   KnockOut version 3 (TKOv3) library: **71,090 guides covering 18,043 human genes**, roughly
+   four guides per gene, plus 3 non-targeting controls (`LacZ`, `luciferase`, `EGFP`) —
+   18,046 unique gene labels in total.
 2. **Deliver the library into a population of cells.** The paper does this by lentiviral
    transduction, at a multiplicity of infection of about 0.3, so that most cells that take
    up anything take up a single guide and lose a single gene. The population becomes
    millions of single-gene knockouts growing together.
-3. **Let them grow**, here from the initial time point (t0) to day 18 (t18).
+3. **Let them grow**, here from the initial time point (`T0`) to day 18 (`T18`; the paper's
+   Results text writes `T18–21`, while Methods specifies 18 days and all deposited count
+   columns use `T18A`/`T18B`).
 4. **Count the guides** at the start and at the end. The guide-bearing region is amplified
    by PCR and sequenced — the paper used an Illumina NextSeq500 — and the number of reads
    per guide is how abundant that guide was. A cell whose knocked-out gene was essential
@@ -312,13 +319,17 @@ jobs/04_downstream.sbatch
   steps/12_isogenic_vs_depmap.py  results/depmap_compare/    the two approaches side by side
   steps/13_depmap_power.py        results/depmap_compare/    how much the test could see
   steps/14_chemogenomic.sh        results/chemogenomic/      drug screen: CCA and DrugZ
-  steps/15_stage_baseediting.py   results/baseediting/       base-editing screen: DESeq2
-  steps/16_deseq2.R               results/baseediting/       the same screen, in R
+  steps/15_stage_baseediting.py   results/baseediting/       base-editing screen: reshape counts & stage media-5 targets
+  steps/16_deseq2.R               results/baseediting/       base-editing screen: primer clusters, DESeq2 & media-5 check
   steps/17_claim_check.py         results/claim_check/       each named partner, and its rank
-  checks/*.py                     logs/<job>/                our numbers against the authors'
-jobs/05_seed_stability.sbatch     results/seed_stability/  seed 42 against seed 99 (optional,
-  steps/18_seed_stability.py                               needs a second array under seed 99)
+  checks/*.py                     logs/<job>/                our numbers against the authors' (isogenic & drug screens)
+jobs/05_seed_stability.sbatch     results/seed_stability/    seed 42 against seed 99 (optional,
+  steps/18_seed_stability.py                                 needs a second array under seed 99)
 ```
+
+*Note on numbering: there is no `steps/03_*` because Stage 3 runs BAGEL2 and CCA directly
+inside `jobs/03_isogenic_array.sbatch`; similarly `jobs/` runs `01_fetch_and_verify` before
+`00_prepare` (and has no `02_*.sbatch`) because the fetch job was added ahead of preparation.*
 
 </details>
 
@@ -336,8 +347,10 @@ Mendeley archive, for instance, nests the three screen folders inside a single d
 named after the paper's title; the fetch script flattens it, and without that no later
 step finds a single count file.
 
-The nine supplements have **no published checksums**, so they are checked for presence and
-structure only. The script says so rather than implying a guarantee it cannot give.
+The nine supplements have **no published checksums**, so `input/verify_inputs.py` checks
+presence for all nine and verifies workbook sheet structure for the four used supplements
+(`media-1`, `media-3`, `media-4`, `media-5`). The script says so rather than implying a
+guarantee it cannot give.
 
 **Where this reproduction begins.** The deposit holds counts of reads per guide, not the
 sequencing reads themselves. Everything upstream of those counts — splitting the reads by
@@ -356,11 +369,13 @@ These steps bring both to the one table per screen that the scoring tools read, 
 replicate map each tool needs, and write the list of screens the rest of the workflow
 iterates over.
 
-**The repair that has to happen first.** Three gene symbols were turned into dates when
-the deposit was written: DEC1, MARC1 and MARC2 are stored as date values. The step maps
-each back by its month and day and stops rather than guessing if a date-valued symbol
-appears that the mapping does not cover. The Chr13q screen also needs its unpaired arm
-handled separately.
+**The repair that has to happen first.** Three gene symbols were turned into Excel dates
+in the deposited chemogenomic workbook (`PKMYT1i_COLhTERT_sgRNA_readcounts.xlsx`, 60 cells
+across 3 genes × 4 guides × 5 samples): DEC1, MARC1 and MARC2 are stored as date values
+(all 15 isogenic workbooks have zero date-corrupted gene symbols). Both preparation steps
+inspect every cell in the `Gene` column, map each known date back by its month and day,
+and stop rather than guessing if an unmapped date value appears. The Chr13q screen also
+needs its unpaired `clone1.H11 T0` arm handled separately.
 
 
 ### Scoring the screens  ·  `jobs/03_isogenic_array.sbatch` → `results/isogenic/`
@@ -481,7 +496,7 @@ exceptions the paper itself leaves open. Row by row:
 | ΔBAGEL2, 15 isogenic screens | `results/isogenic/<driver>/bagel2/` | `media-1.xlsx`, column `BAGEL2 BFS (Test-Control)` | median r = 0.9984 across screens; not exact, and cannot be — section 6.2 |
 | Differential Chronos, 14 drivers, using the authors' cell-line groups | `results/chronos/` | `media-1.xlsx`, column `Median Chronos Score (Test-Control)` | identical in all 14, r = 1.000000, largest difference 0.0000 |
 | CCA, drug screen | `results/chemogenomic/cca/` | `media-4.xlsx`, column `CCA Score` | identical, largest difference 1 × 10⁻¹⁶ |
-| DrugZ, drug screen | `results/chemogenomic/drugz/` | `media-4.xlsx`, columns `normZ`, `sumZ` | r = 0.999994 and 0.999998; largest difference 0.02, which is the precision that table is published to |
+| DrugZ, drug screen | `results/chemogenomic/drugz/` | `media-4.xlsx`, columns `normZ`, `sumZ (additive inverse)` | r = 0.999994 (`normZ`, max difference 0.02) and 0.999998 (`sumZ` after negation, max difference 0.05), reflecting DrugZ's row-order sensitivity plus two-decimal rounding (unit 0.01) |
 | DESeq2, base-editing screen | `results/baseediting/` | `media-5.xlsx`, DESeq2 columns | over 182 guides, log₂ fold change r = 1.000000, largest difference 0.0015 — but only with the PCR2 primer group modelled as a covariate (see below); without it, r = 0.84 |
 | The 7 named partner genes | `results/claim_check/` | the figures those claims rest on | 7 of 7 present in their own screen, at the ranks in section 5 |
 
@@ -547,10 +562,12 @@ direction.
 
 *9 of the 10 ranks are identical. The one that differs is PKMYT1
 by DrugZ, one place apart. DrugZ writes normZ to two decimals, so both tables are rounded:
-in theirs PKMYT1 (-3.71) lands on the same value as `BICRA` and shares
-its rank, while in ours it reads -3.70 and falls one place behind. The two "out of" counts differ
-because CCA and DrugZ score different gene sets, while the published file carries both
-columns over one gene list.*
+in theirs PKMYT1 (-3.71) lands on the same value as `BICRA` and ties in
+rank, while in ours it reads -3.70 and falls one place behind. Why the three "out of"
+counts differ: `media-4.xlsx` carries 17,613 rows total (17,611 human genes plus `EGFP`
+and `luciferase`, excluded when computing the authors' ranks above), DrugZ scores all
+18,043 human genes, and our CCA trimmed output (`CG1.cca.tsv`) carries 17,614 rows before
+control filtering.*
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -615,9 +632,10 @@ ranking.
 This is not a difference between our run and the authors'. Two of the three — luciferase
 and EGFP — are carried in their own published tables as well, ranked among the genes, and
 in some screens they rank high. In the `BAGEL2 BFS (Test-Control)` column of
-`media-1.xlsx`, luciferase ranks 1 in the STK11 screen; luciferase ranks 7 in the SRSF2 screen: an entry whose guides target nothing, at the very top of a
-screen. The same entries fall to rank 17,611 in the KEAP1
-screen, so the effect is far from uniform. Our CCA scores place them exactly where the
+`media-1.xlsx`, luciferase ranks 1 and EGFP ranks 2 in the STK11 screen; luciferase ranks
+7 in the SRSF2 screen: entries whose guides target nothing, at the very top of a screen.
+In the 17,612-row KEAP1 sheet the same entries fall to the very bottom — EGFP at rank
+17,611 and luciferase at rank 17,612 — so the effect is far from uniform. Our CCA scores place them exactly where the
 authors' do, those scores being identical; their ΔBAGEL2 ranks move with the seed, like
 every other gene's. The Bayes factor grows with the number of guides a
 "gene" carries, and these carry 22 to 96 against a typical four, which is enough to lift
@@ -690,7 +708,20 @@ cell lines, which is the limitation described below rather than a contradiction 
 paper.
 
 Applying the same test to the top 20 hits of every driver gives 280 gene–driver pairs,
-of which **3** are confirmed. The pairs come from 14 of the 15 drivers: no DepMap
+of which **3** are confirmed under genome-wide Benjamini–Hochberg adjustment (~17,900
+tests per driver). On the exact same Wilcoxon p-values, narrowing the multiple-testing
+family to all 280 queried pairs pooled confirms **6**, and adjusting each driver's 20
+candidates separately confirms **10** (at the cost of inflating global null family-wise
+error across 14 independent 5% procedures to ~51%):
+
+![Same Wilcoxon p-values across three multiple-testing families: 3 vs. 6 vs. 10 pairs confirmed](figures/fig_fdr_scopes.png)
+
+*The same 280 top-20 gene–driver pairs and identical Wilcoxon p-values evaluated under
+three Benjamini–Hochberg multiple-testing families (`steps/12_isogenic_vs_depmap.py`).
+Even under the most lenient scope, the large majority of isogenic hits do not reach
+significance in DepMap.*
+
+The pairs come from 14 of the 15 drivers: no DepMap
 cell line carries an oncogenic SRSF2 mutation, which the paper notes as well. Two things
 limit what that count can mean. 2 of the 280 genes carry no DepMap score
 at all, so they can be neither confirmed nor refuted — our observation, not the paper's.
@@ -727,9 +758,13 @@ with the exact matches marked:
 
 KEAP1 differs most: every cell line we select is one of theirs, but they include 23
 further lines that the stated criteria, applied to the DepMap 24Q2 mutation table, do not
-select. Because this is a difference in which cells are compared and not in the arithmetic,
-it changes the result: with their groups the KEAP1 comparison calls 24
-genes significant, with ours 2. Step 11 repeats the whole comparison under both groupings so the effect of the
+select. Checking the 25 *KEAP1* mutations in those 23 author-only lines directly against
+OncoKB (`steps/09_depmap_groups.py`) shows that only 1 (`R135L`) is curated as
+loss-of-function while 24 of 25 carry "Unknown Oncogenic Effect" — meaning 22 of the
+authors' 39 KEAP1 test lines fail their own stated criteria even with OncoKB access,
+pointing to an unstated classification rule. Because this is a difference in which cells
+are compared and not in the arithmetic, it changes the result: with their groups the KEAP1
+comparison calls 24 genes significant, with ours 2. Step 11 repeats the whole comparison under both groupings so the effect of the
 choice is visible rather than assumed; the per-cell-line differences are in
 `results/depmap_groups/`.
 
@@ -827,7 +862,8 @@ fail is worse than no comparison, because it looks like evidence.
 |---|---|
 | `compare_isogenic_to_authors.py` | against `media-1.xlsx`, screen by screen. For CCA it requires every published gene to be present, no non-finite score, equality on the genes carrying signal and the same top 50 hits. For ΔBAGEL2, which the seed makes irreproducible, it requires only a correlation above a floor derived from the seed-to-seed spread |
 | `compare_chemogenomic_to_authors.py` | our CCA, normZ and sumZ against `media-4.xlsx`, on the genes both carry, to the precision at which that table is published. The authors publish sumZ as its additive inverse, so it is negated before comparison |
-| `verify_inputs.py` | every downloaded file against its recorded checksum, and every workbook at its expected path |
+| `steps/16_deseq2.R` | our base-editing DESeq2 log₂ fold changes against `media-5.xlsx` across all 182 published guides, enforcing r ≥ 0.999 |
+| `verify_inputs.py` | all 17 Mendeley SHA-256 checksums, 4 DepMap MD5 checksums, presence of all 9 bioRxiv supplements, and sheet structure of the 4 used supplements (`media-1`, `media-3`, `media-4`, `media-5`) |
 | `lint_paths.sh` | that no step holds a hard-coded path, and that every step is run by a job |
 | step 17 | that each gene the paper names is present in the screen it belongs to, and reports its rank |
 | the run identifier | that every result the final stage reads came from this run, and that no output changed after it was recorded |
@@ -862,13 +898,13 @@ A difference confined to those final digits is the arithmetic, not a failure to 
 
 | Folder | What is in it |
 |---|---|
-| `jobs/` | the four job files of the run, plus `submit.sh`, which supplies the account and address and gives the run its identifier |
-| `steps/` | the numbered analysis steps, one file per step, each writing into its own folder under `results/` |
-| `checks/` | the comparisons against the authors' published tables (section 4) |
+| `jobs/` | five job files — the four core stages plus optional `05_seed_stability.sbatch` — alongside `provenance.py` and `submit.sh`, which supplies the account and address and gives the run its identifier |
+| `steps/` | the numbered analysis steps (`01`–`02`, `04`–`18`, plus `_paths.py` and `lesion_categories.py`), each writing into its own folder under `results/` |
+| `checks/` | the comparisons against the authors' published tables (section 4), `lint_paths.sh`, and three release-audit utilities (`compare_to_original.py`, `full_comparison.py`, `gzip_check.py`) used against an external `ORIGINAL_ANALYSIS` reference tree |
 | `input/` | the fetch and verify scripts and the checksum manifests; the data itself is downloaded |
 | `envs/` | the software recipe and the version lock files |
-| `figures/` | the figures of this document and the scripts that draw them |
-| `scripts/` | figure and report generation |
+| `figures/` | the rendered figures (`.png` and `.svg`) embedded in this document |
+| `scripts/` | the scripts that draw the workflow and result figures (`make_workflow_figure.py`, `make_result_figures.py`) |
 | `tests/` | the damage tests: each one spoils a copy of a result and requires the matching check to notice |
 | `results/` | everything the workflow computes, one folder per step |
 | `logs/` | one folder per job, holding the script that ran and each step's output |
@@ -967,15 +1003,18 @@ settings files are described in section 7.
   are recorded in `input/manifests/depmap_24Q2_figshare_ids.txt` and
   `input/manifests/depmap_24Q2_md5.txt`, so the exact files can be fetched again.
 - Hart T, *et al.* (2017). Evaluation and design of genome-wide CRISPR/SpCas9 knockout
-  screens. *G3 Genes|Genomes|Genetics* 7:2719–2727. The TKOv3 library that every screen
-  the isogenic and chemogenomic screens use; the base-editing screen uses a custom library
-  tiling *FBXW7* instead. Taken from the paper's own reference list (its reference 26); no identifier
-  for it was confirmed against a registry.
+  screens. *G3 Genes|Genomes|Genetics* 7(8):2719–2727.
+  [doi:10.1534/g3.117.041277](https://doi.org/10.1534/g3.117.041277). The TKOv3 library
+  used by all 15 isogenic screens and the chemogenomic screen; the base-editing screen
+  uses a custom library tiling *FBXW7* instead.
 - Adam S, Rossi SE, Moatti N, *et al.* (2021). The CIP2A–TOPBP1 axis safeguards chromosome
   stability and is a synthetic lethal target for BRCA-mutated cancer. *Nature Cancer*
-  2:1357–1371. This is what the paper cites for CRISPR Count Analysis (CCA), one of its two
-  scoring methods; the tool itself is distributed as source. Taken from the paper's own
-  reference list (its reference 28); no identifier for it was confirmed against a registry.
+  2(12):1357–1371.
+  [doi:10.1038/s43018-021-00266-w](https://doi.org/10.1038/s43018-021-00266-w). This is
+  what the paper cites for CRISPR Count Analysis (CCA), one of its two scoring methods;
+  the tool itself is distributed as C++17 source at
+  [github.com/tohsumi-repare/cca](https://github.com/tohsumi-repare/cca) (pinned at commit
+  `e7769c4`).
 - Kim E, Hart T (2021). Improved analysis of CRISPR fitness screens and reduced off-target
   effects with the BAGEL2 gene essentiality classifier. *Genome Medicine* 13:2.
   [doi:10.1186/s13073-020-00809-3](https://doi.org/10.1186/s13073-020-00809-3)
@@ -995,8 +1034,8 @@ settings files are described in section 7.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-*Every measured number in this document is read from a file by the script that renders it,
-not typed: the release run's outputs under `results/`, which now include the seed-stability
+*Every measured number in this document is read from a file by the external rendering
+script used to prepare the release report, not typed: the release run's outputs under `results/`, which now include the seed-stability
 tables of section 6.2, the authors' deposited workbooks, and — for the capped-parameter
 figures of section 6.1 — a separate run kept outside this repository. What is written by hand is the prose, the descriptions of the paper, and
 the figures quoted from the paper itself. This document records one run and is not

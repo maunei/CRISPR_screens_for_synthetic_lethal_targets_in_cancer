@@ -70,11 +70,15 @@ box(0.45, 6.30, 5.30, 1.30,
     "17 SHA-256, 4 MD5, 9 supplements present",
     "prep", steps="01_fetch_and_verify.sbatch")
 box(5.95, 6.30, 5.30, 1.30,
-    "Stage 2   put the counts in order\nthe 15 isogenic screens and the drug screen,\n"
-    "one table of counts per screen",
+    "Stage 2   put the counts in order\n15 isogenic screens, the drug screen, and base editing,\n"
+    "one validated count table per screen",
     "prep", steps="00_prepare.sbatch: 01, 02")
-for x in (2.15, 5.85, 9.55):
-    arrow(x, 8.30, x, 7.60)
+# Collector bus from all three deposits into Stage 1
+ax.plot([2.15, 2.15], [8.30, 7.95], color="#333333", lw=1.1)
+ax.plot([5.40, 5.40], [8.30, 7.95], color="#333333", lw=1.1)
+ax.plot([9.55, 9.55], [8.30, 7.95], color="#333333", lw=1.1)
+ax.plot([2.15, 9.55], [7.95, 7.95], color="#333333", lw=1.1)
+arrow(3.10, 7.95, 3.10, 7.60)
 arrow(5.75, 6.95, 5.95, 6.95)
 
 # ---- the screens themselves --------------------------------------------------
@@ -84,7 +88,7 @@ box(0.45, 4.65, 10.80, 1.30,
     "BAGEL2 Bayes factors (seed declared, not left to the clock)  +  CCA scores "
     "(MAX_CONTROL_RATIO = 0)\na screen is recorded as finished only once both tools have succeeded",
     "run", steps="03_isogenic_array.sbatch")
-arrow(3.0, 6.30, 3.0, 5.95)
+arrow(8.60, 6.30, 8.60, 5.95)
 
 # ---- the analyses ------------------------------------------------------------
 band(3.05, "Analyses")
@@ -105,24 +109,23 @@ band(1.05, "Comparison")
 box(0.45, 0.45, 10.80, 1.20,
     "finally, compare what we computed with what the authors published\n"
     "the isogenic screens against media-1, the drug screen against media-4,\n"
-    "the base-editing screen against media-5\n"
+    "the base-editing screen against media-5 (enforced inside step 16)\n"
     "every check exits non-zero on a difference, so a pass is a result and not a formality",
-    "cmp", fs=8, steps="checks/")
+    "cmp", fs=7.9, steps="checks/  (isogenic & drug)   |   steps/16_deseq2.R  (base editing)")
 for x in (1.49, 3.67, 5.85, 8.03, 10.21):
     arrow(x, 2.15, x, 1.65)
 
 # ---- where the authors' tables enter -----------------------------------------
-# From the SUPPLEMENTS box, which is where media-1, -3, -4 and -5 live. It used to leave
-# the DepMap box, which contradicted its own label. Routed in the gap between the data row
-# (bottom 8.30) and the preparation row (top 7.60).
-ax.plot([5.85, 5.85, 11.95, 11.95], [8.30, 7.95, 7.95, 3.12],
+# From the SUPPLEMENTS box, which is where media-1, -3, -4 and -5 live. Routed at y=8.12
+# above the Stage 1 collector bus (y=7.95) so lines stay cleanly separated.
+ax.plot([6.30, 6.30, 11.88, 11.88], [8.30, 8.12, 8.12, 3.12],
         color="#9A5410", lw=1.0, ls=(0, (4, 3)))
-ax.annotate("", xy=(11.25, 3.12), xytext=(11.95, 3.12),
+ax.annotate("", xy=(11.25, 3.12), xytext=(11.88, 3.12),
             arrowprops=dict(arrowstyle="-|>", color="#9A5410", lw=1.0, ls=(0, (4, 3))))
-ax.plot([11.95, 11.95], [3.12, 1.05], color="#9A5410", lw=1.0, ls=(0, (4, 3)))
-ax.annotate("", xy=(11.25, 1.05), xytext=(11.95, 1.05),
+ax.plot([11.88, 11.88], [3.12, 1.05], color="#9A5410", lw=1.0, ls=(0, (4, 3)))
+ax.annotate("", xy=(11.25, 1.05), xytext=(11.88, 1.05),
             arrowprops=dict(arrowstyle="-|>", color="#9A5410", lw=1.0, ls=(0, (4, 3))))
-ax.text(12.22, 5.6,
+ax.text(12.18, 5.6,
         "media-3 defines the DepMap groups and is read by the analysis;\n"
         "media-1, media-4 and media-5 are the authors' results, compared against at the end",
         rotation=90, fontsize=7, color="#9A5410", va="center", ha="center", linespacing=1.5)
